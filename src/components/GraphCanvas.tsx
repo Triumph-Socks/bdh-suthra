@@ -124,8 +124,6 @@ export default function GraphCanvas({ nodes, links, adjacency, selectedId, focus
     );
     fg.d3Force("x", forceX(0).strength(0.045));
     fg.d3Force("y", forceY(0).strength(0.06));
-    fg.d3VelocityDecay(0.28);
-    fg.warmupTicks(90);
     const t = window.setTimeout(() => fg.zoomToFit(900, 90), 120);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,8 +135,9 @@ export default function GraphCanvas({ nodes, links, adjacency, selectedId, focus
     if (!fg || !selectedId) return;
     const n = nodesById.get(selectedId);
     if (!n || n.x == null || n.y == null) return;
-    const k = Math.max(fg.zoom().k ?? 1, 1.75);
-    fg.zoom({ x: n.x, y: n.y, k }, 780);
+    const k = Math.max(Number(fg.zoom()) || 1, 1.75);
+    fg.centerAt(n.x, n.y, 780);
+    fg.zoom(k, 780);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, focusN, nodesById]);
 
@@ -146,8 +145,9 @@ export default function GraphCanvas({ nodes, links, adjacency, selectedId, focus
     const fg = fgRef.current;
     if (!fg) return;
     const center = fg.screen2GraphCoords(size.w / 2, size.h / 2);
-    const k = (fg.zoom().k ?? 1) * factor;
-    fg.zoom({ x: center.x, y: center.y, k: Math.min(8, Math.max(0.25, k)) }, 320);
+    const k = Math.min(8, Math.max(0.25, (Number(fg.zoom()) || 1) * factor));
+    fg.centerAt(center.x, center.y, 320);
+    fg.zoom(k, 320);
   };
 
   /* --------------------------- link paint --------------------------- */
@@ -379,6 +379,8 @@ export default function GraphCanvas({ nodes, links, adjacency, selectedId, focus
         nodeLabel={() => ""}
         nodeRelSize={5}
         d3AlphaDecay={0.022}
+        d3VelocityDecay={0.28}
+        warmupTicks={90}
         nodeCanvasObject={nodePaint}
         nodeCanvasObjectMode={() => true}
         nodePointerAreaPaint={pointerPaint}
